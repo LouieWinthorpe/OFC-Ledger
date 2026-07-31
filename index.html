@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>3-Handed OFC Ledger</title>
+<style>
+  :root{
+    --bg:#0f1720;
+    --panel:#17222f;
+    --panel2:#1d2b3a;
+    --text:#f4f7fb;
+    --muted:#9fb0c3;
+    --accent:#d4af37;
+    --good:#61d095;
+    --bad:#ff7b7b;
+    --line:#2b3b4d;
+    --shadow:0 10px 30px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    background:linear-gradient(180deg,#0c141d,#111d28 45%,#0d1720);
+    color:var(--text);
+    min-height:100vh;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:18px 14px 90px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  h1{font-size:clamp(22px,4vw,34px);margin:0;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:13px;margin-top:3px}
+  button{
+    border:0;border-radius:12px;padding:12px 15px;font-weight:700;cursor:pointer;
+    background:var(--accent);color:#171717;font-size:15px;
+  }
+  button.secondary{background:#26384a;color:var(--text)}
+  button.danger{background:#3a2228;color:#ffb0b0}
+  button.small{padding:8px 10px;font-size:13px;border-radius:9px}
+  .card{
+    background:rgba(23,34,47,.96);border:1px solid var(--line);
+    border-radius:18px;padding:16px;margin:12px 0;box-shadow:var(--shadow);
+  }
+  .card h2{margin:0 0 12px;font-size:18px}
+  .names{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:6px}
+  input{
+    width:100%;background:#0d1721;border:1px solid #33475c;color:var(--text);
+    border-radius:11px;padding:12px 11px;font-size:16px;outline:none;
+  }
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(212,175,55,.12)}
+  .round-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .match{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .match-title{font-weight:800;font-size:14px;margin-bottom:8px;min-height:34px}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}
+  .scoreboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .player-score{
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center
+  }
+  .player-score .name{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player-score .total{font-size:30px;font-weight:900;margin-top:4px}
+  .positive{color:var(--good)} .negative{color:var(--bad)} .zero{color:var(--text)}
+  .versus{
+    display:grid;
+    grid-template-columns:minmax(90px,1.15fr) repeat(3,minmax(74px,1fr));
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden
+  }
+  .versus > div{
+    background:#13202c;
+    padding:11px 8px;
+    font-size:14px;
+    min-width:0;
+    text-align:center
+  }
+  .versus .head{
+    font-size:12px;
+    color:var(--muted);
+    font-weight:800;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis
+  }
+  .versus .row-head{
+    text-align:left;
+    font-weight:800;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis
+  }
+  .versus .score-cell{
+    font-weight:900;
+    font-size:16px
+  }
+  .versus .blocked{
+    background:#0b131b;
+    color:#536273;
+    position:relative
+  }
+  .versus .blocked::after{
+    content:"—";
+    font-weight:900
+  }
+  .history-item{
+    border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden;background:#13202c
+  }
+  .history-head{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:#1b2a39}
+  .history-body{padding:10px 12px}
+  .history-row{display:grid;grid-template-columns:1.2fr .8fr .8fr;gap:8px;padding:5px 0;font-size:14px}
+  .history-row span:last-child{text-align:right}
+  .empty{color:var(--muted);text-align:center;padding:22px 8px}
+  .modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;
+    padding:16px;z-index:20
+  }
+  .modal.show{display:flex}
+  .modal-box{width:min(520px,100%);background:#152230;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  .modal-box h3{margin:0 0 12px}
+  .footer-note{font-size:12px;color:var(--muted);margin-top:10px}
+  @media(max-width:650px){
+    .names,.round-grid,.scoreboard{grid-template-columns:1fr}
+    .round-grid{gap:8px}
+    .match{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:10px}
+    .match-title{margin:0;min-height:auto}
+    .hint{grid-column:1/-1;margin-top:-2px}
+    .scoreboard{grid-template-columns:repeat(3,1fr)}
+    .player-score{padding:10px 6px}
+    .player-score .total{font-size:24px}
+    .versus{grid-template-columns:1fr .8fr .8fr}
+  }
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0f1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OFC Ledger">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>3-Handed OFC Ledger</h1>
+      <div class="sub">Enter each pairwise result from the first player’s perspective.</div>
+    </div>
+    <button class="secondary small" id="exportBtn">Export CSV</button>
+  </header>
+
+  <section class="card">
+    <h2>Players</h2>
+    <div class="names">
+      <div><label>Player 1</label><input id="p0" value="Player 1" maxlength="18"></div>
+      <div><label>Player 2</label><input id="p1" value="Player 2" maxlength="18"></div>
+      <div><label>Player 3</label><input id="p2" value="Player 3" maxlength="18"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="roundTitle">Round 1</h2>
+    <div class="round-grid">
+      <div class="match">
+        <div class="match-title" id="m01title">Player 1 vs Player 2</div>
+        <input id="m01" type="number" inputmode="numeric" step="1" placeholder="0">
+        <div class="hint">Positive = first player wins points. Negative = second player wins.</div>
+      </div>
+      <div class="match">
+        <div class="match-title" id="m02title">Player 1 vs Player 3</div>
+        <input id="m02" type="number" inputmode="numeric" step="1" placeholder="0">
+        <div class="hint">Enter the final net points for this matchup.</div>
+      </div>
+      <div class="match">
+        <div class="match-title" id="m12title">Player 2 vs Player 3</div>
+        <input id="m12" type="number" inputmode="numeric" step="1" placeholder="0">
+        <div class="hint">All scoring is manual; this app only keeps the ledger.</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="addRoundBtn">Add Round</button>
+      <button class="secondary" id="clearInputsBtn">Clear Inputs</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Session totals</h2>
+    <div class="scoreboard" id="scoreboard"></div>
+  </section>
+
+  <section class="card">
+    <h2>Versus breakdown</h2>
+    <div class="versus" id="versusTable"></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2 style="margin:0">Round history</h2>
+      <button class="danger small" id="resetBtn">Reset session</button>
+    </div>
+    <div id="history"></div>
+  </section>
+</div>
+
+<div class="modal" id="resetModal">
+  <div class="modal-box">
+    <h3>Reset session?</h3>
+    <p style="color:var(--muted);margin:0 0 14px;line-height:1.45">
+      This will delete every saved round and return all session totals to zero. Player names will be kept.
+    </p>
+    <div class="actions">
+      <button class="danger" id="confirmResetBtn">Delete all rounds</button>
+      <button class="secondary" id="cancelResetBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editModal">
+  <div class="modal-box">
+    <h3 id="editTitle">Edit round</h3>
+    <div class="round-grid">
+      <div><label id="e01label"></label><input id="e01" type="number" step="1"></div>
+      <div><label id="e02label"></label><input id="e02" type="number" step="1"></div>
+      <div><label id="e12label"></label><input id="e12" type="number" step="1"></div>
+    </div>
+    <div class="actions">
+      <button id="saveEditBtn">Save changes</button>
+      <button class="secondary" id="cancelEditBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "ofc-ledger-v1";
+let state = { names:["Player 1","Player 2","Player 3"], rounds:[] };
+let editingIndex = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]));
+const fmt = n => n > 0 ? `+${n}` : String(n);
+const cls = n => n > 0 ? "positive" : n < 0 ? "negative" : "zero";
+const num = v => {
+  const x = Number(v);
+  return Number.isFinite(x) ? Math.trunc(x) : 0;
+};
+
+function load(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if(saved && Array.isArray(saved.names) && Array.isArray(saved.rounds)) state = saved;
+  }catch(e){}
+  state.names.forEach((n,i)=>$("p"+i).value=n);
+  render();
+}
+function save(){
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+function currentNames(){
+  return [0,1,2].map(i => $("p"+i).value.trim() || `Player ${i+1}`);
+}
+function totals(){
+  const t=[0,0,0];
+  state.rounds.forEach(r=>{
+    t[0]+=r.a; t[1]-=r.a;
+    t[0]+=r.b; t[2]-=r.b;
+    t[1]+=r.c; t[2]-=r.c;
+  });
+  return t;
+}
+function pairTotals(){
+  return state.rounds.reduce((o,r)=>{
+    o.a+=r.a; o.b+=r.b; o.c+=r.c; return o;
+  },{a:0,b:0,c:0});
+}
+function render(){
+  const n=state.names;
+  $("roundTitle").textContent=`Round ${state.rounds.length+1}`;
+  $("m01title").textContent=`${n[0]} vs ${n[1]}`;
+  $("m02title").textContent=`${n[0]} vs ${n[2]}`;
+  $("m12title").textContent=`${n[1]} vs ${n[2]}`;
+
+  const t=totals();
+  $("scoreboard").innerHTML=t.map((v,i)=>`
+    <div class="player-score">
+      <div class="name">${esc(n[i])}</div>
+      <div class="total ${cls(v)}">${fmt(v)}</div>
+    </div>`).join("");
+
+  const p=pairTotals();
+  $("versusTable").innerHTML=`
+    <div class="head"></div>
+    <div class="head">${esc(n[0])}</div>
+    <div class="head">${esc(n[1])}</div>
+    <div class="head">${esc(n[2])}</div>
+
+    <div class="row-head">${esc(n[0])}</div>
+    <div class="blocked" aria-label="${esc(n[0])} versus self"></div>
+    <div class="score-cell ${cls(p.a)}">${fmt(p.a)}</div>
+    <div class="score-cell ${cls(p.b)}">${fmt(p.b)}</div>
+
+    <div class="row-head">${esc(n[1])}</div>
+    <div class="score-cell ${cls(-p.a)}">${fmt(-p.a)}</div>
+    <div class="blocked" aria-label="${esc(n[1])} versus self"></div>
+    <div class="score-cell ${cls(p.c)}">${fmt(p.c)}</div>
+
+    <div class="row-head">${esc(n[2])}</div>
+    <div class="score-cell ${cls(-p.b)}">${fmt(-p.b)}</div>
+    <div class="score-cell ${cls(-p.c)}">${fmt(-p.c)}</div>
+    <div class="blocked" aria-label="${esc(n[2])} versus self"></div>`;
+
+  if(!state.rounds.length){
+    $("history").innerHTML=`<div class="empty">No rounds entered yet.</div>`;
+  } else {
+    $("history").innerHTML=state.rounds.map((r,i)=>{
+      const rt=[r.a+r.b,-r.a+r.c,-r.b-r.c];
+      return `<div class="history-item">
+        <div class="history-head">
+          <strong>Round ${i+1}</strong>
+          <div>
+            <button class="secondary small" onclick="editRound(${i})">Edit</button>
+            <button class="danger small" onclick="deleteRound(${i})">Delete</button>
+          </div>
+        </div>
+        <div class="history-body">
+          <div class="history-row"><span>${esc(n[0])} vs ${esc(n[1])}</span><span></span><span class="${cls(r.a)}">${fmt(r.a)}</span></div>
+          <div class="history-row"><span>${esc(n[0])} vs ${esc(n[2])}</span><span></span><span class="${cls(r.b)}">${fmt(r.b)}</span></div>
+          <div class="history-row"><span>${esc(n[1])} vs ${esc(n[2])}</span><span></span><span class="${cls(r.c)}">${fmt(r.c)}</span></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:8px 0">
+          <div class="history-row"><span>${esc(n[0])}</span><span></span><span class="${cls(rt[0])}">${fmt(rt[0])}</span></div>
+          <div class="history-row"><span>${esc(n[1])}</span><span></span><span class="${cls(rt[1])}">${fmt(rt[1])}</span></div>
+          <div class="history-row"><span>${esc(n[2])}</span><span></span><span class="${cls(rt[2])}">${fmt(rt[2])}</span></div>
+        </div>
+      </div>`;
+    }).reverse().join("");
+  }
+}
+
+[0,1,2].forEach(i=>$("p"+i).addEventListener("change",()=>{
+  state.names=currentNames(); save(); render();
+}));
+$("addRoundBtn").addEventListener("click",()=>{
+  state.names=currentNames();
+  state.rounds.push({a:num($("m01").value),b:num($("m02").value),c:num($("m12").value),ts:Date.now()});
+  save(); clearInputs(); render();
+});
+function clearInputs(){
+  ["m01","m02","m12"].forEach(id=>$(id).value="");
+  $("m01").focus();
+}
+$("clearInputsBtn").addEventListener("click",clearInputs);
+
+window.deleteRound = i => {
+  if(confirm(`Delete round ${i+1}?`)){ state.rounds.splice(i,1); save(); render(); }
+};
+window.editRound = i => {
+  editingIndex=i; const r=state.rounds[i], n=state.names;
+  $("editTitle").textContent=`Edit round ${i+1}`;
+  $("e01label").textContent=`${n[0]} vs ${n[1]}`;
+  $("e02label").textContent=`${n[0]} vs ${n[2]}`;
+  $("e12label").textContent=`${n[1]} vs ${n[2]}`;
+  $("e01").value=r.a; $("e02").value=r.b; $("e12").value=r.c;
+  $("editModal").classList.add("show");
+};
+$("saveEditBtn").addEventListener("click",()=>{
+  if(editingIndex===null) return;
+  state.rounds[editingIndex]={...state.rounds[editingIndex],a:num($("e01").value),b:num($("e02").value),c:num($("e12").value)};
+  save(); $("editModal").classList.remove("show"); editingIndex=null; render();
+});
+$("cancelEditBtn").addEventListener("click",()=>{$("editModal").classList.remove("show");editingIndex=null;});
+$("editModal").addEventListener("click",e=>{if(e.target===$("editModal")) $("cancelEditBtn").click();});
+
+$("resetBtn").addEventListener("click",()=>{
+  $("resetModal").classList.add("show");
+});
+$("confirmResetBtn").addEventListener("click",()=>{
+  state.rounds=[];
+  save();
+  render();
+  clearInputs();
+  $("resetModal").classList.remove("show");
+});
+$("cancelResetBtn").addEventListener("click",()=>{
+  $("resetModal").classList.remove("show");
+});
+$("resetModal").addEventListener("click",e=>{
+  if(e.target===$("resetModal")) $("cancelResetBtn").click();
+});
+$("exportBtn").addEventListener("click",()=>{
+  const n=state.names;
+  const rows=[["Round",`${n[0]} vs ${n[1]}`,`${n[0]} vs ${n[2]}`,`${n[1]} vs ${n[2]}`,n[0],n[1],n[2]]];
+  state.rounds.forEach((r,i)=>rows.push([i+1,r.a,r.b,r.c,r.a+r.b,-r.a+r.c,-r.b-r.c]));
+  const t=totals(), p=pairTotals();
+  rows.push([]);
+  rows.push(["Session pair totals",p.a,p.b,p.c]);
+  rows.push(["Session player totals","","","",...t]);
+  const csv=rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="ofc-ledger.csv";a.click();
+  URL.revokeObjectURL(url);
+});
+load();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(err => {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
