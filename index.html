@@ -58,41 +58,39 @@
     align-items:stretch
   }
   .sign-toggle{
+    min-height:48px;
     padding:0;
-    min-height:46px;
-    font-size:24px;
-    line-height:1;
-    font-weight:900;
-    background:#1f4d39;
-    color:#ffffff;
-    border:2px solid #58b388;
     border-radius:11px;
+    border:2px solid #58b388;
+    background:#1f4d39;
+    color:#fff;
+    font-size:24px;
+    font-weight:900;
   }
   .sign-toggle.negative{
+    border-color:#e07a8b;
     background:#7a2f3a;
-    color:#ffffff;
-    border-color:#e07a8b
   }
   .score-value{
     text-align:center;
-    font-weight:900;
     font-size:20px;
+    font-weight:900;
     border-width:2px;
   }
   .score-value.score-positive{
     background:#1f4d39;
-    color:#ffffff;
-    border-color:#58b388
+    color:#fff;
+    border-color:#58b388;
   }
   .score-value.score-negative{
     background:#7a2f3a;
-    color:#ffffff;
-    border-color:#e07a8b
+    color:#fff;
+    border-color:#e07a8b;
   }
   .score-value.score-neutral{
     background:#243241;
     color:var(--text);
-    border-color:#4a5f74
+    border-color:#4a5f74;
   }
   .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}
@@ -175,21 +173,19 @@
     .versus{grid-template-columns:1fr .8fr .8fr}
   }
 </style>
-
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#0f1720">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="OFC Ledger">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
-
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
       <h1>3-Handed OFC Ledger</h1>
-      <div class="sub">Enter each pairwise result from the first player’s perspective.</div>
+      <div class="sub">Enter each pairwise result from the first player’s perspective. <span style="opacity:.7">v1.2</span></div>
     </div>
     <button class="secondary small" id="exportBtn">Export CSV</button>
   </header>
@@ -208,10 +204,65 @@
     <div class="round-grid">
       <div class="match">
         <div class="match-title" id="m01title">Player 1 vs Player 2</div>
-        <div class="score-entry">
-          <button type="button" class="sign-toggle" data-target="e12" aria-label="Toggle positive or negative">+</button>
-          <input id="e12" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0">
-        </div></div>
+        <div class="score-entry"><button type="button" class="sign-toggle" data-target="m01" aria-label="Toggle positive or negative">+</button><input id="m01" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+        <div class="hint">Type the points, then tap + or −. Green means the first player won; red means the second player won.</div>
+      </div>
+      <div class="match">
+        <div class="match-title" id="m02title">Player 1 vs Player 3</div>
+        <div class="score-entry"><button type="button" class="sign-toggle" data-target="m02" aria-label="Toggle positive or negative">+</button><input id="m02" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+        <div class="hint">Enter the final net points for this matchup.</div>
+      </div>
+      <div class="match">
+        <div class="match-title" id="m12title">Player 2 vs Player 3</div>
+        <div class="score-entry"><button type="button" class="sign-toggle" data-target="m12" aria-label="Toggle positive or negative">+</button><input id="m12" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+        <div class="hint">All scoring is manual; this app only keeps the ledger.</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="addRoundBtn">Add Round</button>
+      <button class="secondary" id="clearInputsBtn">Clear Inputs</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Session totals</h2>
+    <div class="scoreboard" id="scoreboard"></div>
+  </section>
+
+  <section class="card">
+    <h2>Versus breakdown</h2>
+    <div class="versus" id="versusTable"></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2 style="margin:0">Round history</h2>
+      <button class="danger small" id="resetBtn">Reset session</button>
+    </div>
+    <div id="history"></div>
+  </section>
+</div>
+
+<div class="modal" id="resetModal">
+  <div class="modal-box">
+    <h3>Reset session?</h3>
+    <p style="color:var(--muted);margin:0 0 14px;line-height:1.45">
+      This will delete every saved round and return all session totals to zero. Player names will be kept.
+    </p>
+    <div class="actions">
+      <button class="danger" id="confirmResetBtn">Delete all rounds</button>
+      <button class="secondary" id="cancelResetBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editModal">
+  <div class="modal-box">
+    <h3 id="editTitle">Edit round</h3>
+    <div class="round-grid">
+      <div><label id="e01label"></label><div class="score-entry"><button type="button" class="sign-toggle" data-target="e01" aria-label="Toggle positive or negative">+</button><input id="e01" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0"></div></div>
+      <div><label id="e02label"></label><div class="score-entry"><button type="button" class="sign-toggle" data-target="e02" aria-label="Toggle positive or negative">+</button><input id="e02" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0"></div></div>
+      <div><label id="e12label"></label><div class="score-entry"><button type="button" class="sign-toggle" data-target="e12" aria-label="Toggle positive or negative">+</button><input id="e12" class="score-value score-neutral" type="number" inputmode="numeric" min="0" step="1" value="0"></div></div>
     </div>
     <div class="actions">
       <button id="saveEditBtn">Save changes</button>
@@ -230,8 +281,7 @@ const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">"
 const fmt = n => n > 0 ? `+${n}` : String(n);
 const cls = n => n > 0 ? "positive" : n < 0 ? "negative" : "zero";
 const signedNum = id => {
-  const input = $(id);
-  const raw = Number(input.value);
+  const raw = Number($(id).value);
   const magnitude = Number.isFinite(raw) ? Math.abs(Math.trunc(raw)) : 0;
   const button = document.querySelector(`.sign-toggle[data-target="${id}"]`);
   return button && button.dataset.sign === "negative" ? -magnitude : magnitude;
@@ -240,23 +290,16 @@ function updateScoreVisual(id){
   const input = $(id);
   const raw = Number(input.value);
   const magnitude = Number.isFinite(raw) ? Math.abs(Math.trunc(raw)) : 0;
-  if (String(input.value) !== String(magnitude)) input.value = magnitude;
+  input.value = magnitude;
   const button = document.querySelector(`.sign-toggle[data-target="${id}"]`);
   const negative = button && button.dataset.sign === "negative";
   input.classList.remove("score-positive","score-negative","score-neutral");
-  if (magnitude === 0){
-    input.classList.add("score-neutral");
-  } else if (negative){
-    input.classList.add("score-negative");
-  } else {
-    input.classList.add("score-positive");
-  }
+  input.classList.add(magnitude === 0 ? "score-neutral" : negative ? "score-negative" : "score-positive");
 }
 function setSignedInput(id, value){
-  const input = $(id);
-  const button = document.querySelector(`.sign-toggle[data-target="${id}"]`);
   const n = Number(value);
-  input.value = Number.isFinite(n) ? Math.abs(Math.trunc(n)) : 0;
+  const button = document.querySelector(`.sign-toggle[data-target="${id}"]`);
+  $(id).value = Number.isFinite(n) ? Math.abs(Math.trunc(n)) : 0;
   const negative = Number.isFinite(n) && n < 0;
   button.dataset.sign = negative ? "negative" : "positive";
   button.textContent = negative ? "−" : "+";
@@ -357,7 +400,6 @@ function render(){
 
 document.querySelectorAll(".sign-toggle").forEach(button=>{
   button.dataset.sign = "positive";
-  button.textContent = "+";
   button.addEventListener("click",()=>{
     const negative = button.dataset.sign !== "negative";
     button.dataset.sign = negative ? "negative" : "positive";
@@ -367,7 +409,7 @@ document.querySelectorAll(".sign-toggle").forEach(button=>{
   });
 });
 document.querySelectorAll(".score-value").forEach(input=>{
-  input.addEventListener("input", ()=> updateScoreVisual(input.id));
+  input.addEventListener("input",()=>updateScoreVisual(input.id));
   updateScoreVisual(input.id);
 });
 
@@ -380,7 +422,7 @@ $("addRoundBtn").addEventListener("click",()=>{
   save(); clearInputs(); render();
 });
 function clearInputs(){
-  ["m01","m02","m12"].forEach(id=>setSignedInput(id, 0));
+  ["m01","m02","m12"].forEach(id=>setSignedInput(id,0));
   $("m01").focus();
 }
 $("clearInputsBtn").addEventListener("click",clearInputs);
@@ -438,16 +480,17 @@ $("exportBtn").addEventListener("click",()=>{
 });
 load();
 </script>
-
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(err => {
-      console.warn("Service worker registration failed:", err);
-    });
+  window.addEventListener("load", async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("./service-worker.js");
+      await reg.update();
+    } catch (err) {
+      console.warn("Service worker update failed:", err);
+    }
   });
 }
 </script>
-
 </body>
 </html>
