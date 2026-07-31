@@ -170,7 +170,22 @@
     .scoreboard{grid-template-columns:repeat(3,1fr)}
     .player-score{padding:10px 6px}
     .player-score .total{font-size:24px}
-    .versus{grid-template-columns:1fr .8fr .8fr}
+    .versus{
+      grid-template-columns:minmax(62px,1.05fr) repeat(3,minmax(48px,.8fr));
+    }
+    .versus > div{
+      padding:9px 4px;
+      font-size:12px;
+    }
+    .versus .head{
+      font-size:10px;
+    }
+    .versus .row-head{
+      font-size:11px;
+    }
+    .versus .score-cell{
+      font-size:14px;
+    }
   }
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -185,7 +200,7 @@
   <header>
     <div>
       <h1>3-Handed OFC Ledger</h1>
-      <div class="sub">Enter each pairwise result from the first player’s perspective. <span style="opacity:.7">v1.2</span></div>
+      <div class="sub">Enter each pairwise result from the first player’s perspective. <span style="opacity:.7">v1.3</span></div>
     </div>
     <button class="secondary small" id="exportBtn">Export CSV</button>
   </header>

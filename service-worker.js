@@ -1,4 +1,4 @@
-const CACHE = "ofc-ledger-v7";
+const CACHE = "ofc-ledger-v8";
 const CORE = [
   "./manifest.webmanifest",
   "./icons/icon-180.png",
