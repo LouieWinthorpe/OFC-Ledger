@@ -51,6 +51,26 @@
   .round-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .match{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
   .match-title{font-weight:800;font-size:14px;margin-bottom:8px;min-height:34px}
+  .score-entry{
+    display:grid;
+    grid-template-columns:1fr 54px;
+    gap:8px;
+    align-items:stretch
+  }
+  .sign-toggle{
+    padding:0;
+    min-height:46px;
+    font-size:22px;
+    line-height:1;
+    background:#26384a;
+    color:var(--text);
+    border:1px solid #40566d
+  }
+  .sign-toggle.negative{
+    background:#4a252d;
+    color:#ffb0b0;
+    border-color:#74404b
+  }
   .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}
   .scoreboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -165,17 +185,17 @@
     <div class="round-grid">
       <div class="match">
         <div class="match-title" id="m01title">Player 1 vs Player 2</div>
-        <input id="m01" type="number" inputmode="numeric" step="1" placeholder="0">
-        <div class="hint">Positive = first player wins points. Negative = second player wins.</div>
+        <div class="score-entry"><input id="m01" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><button type="button" class="sign-toggle" data-target="m01" aria-label="Toggle positive or negative">+</button></div>
+        <div class="hint">Enter the points, then tap +/− if the second player won.</div>
       </div>
       <div class="match">
         <div class="match-title" id="m02title">Player 1 vs Player 3</div>
-        <input id="m02" type="number" inputmode="numeric" step="1" placeholder="0">
+        <div class="score-entry"><input id="m02" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><button type="button" class="sign-toggle" data-target="m02" aria-label="Toggle positive or negative">+</button></div>
         <div class="hint">Enter the final net points for this matchup.</div>
       </div>
       <div class="match">
         <div class="match-title" id="m12title">Player 2 vs Player 3</div>
-        <input id="m12" type="number" inputmode="numeric" step="1" placeholder="0">
+        <div class="score-entry"><input id="m12" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><button type="button" class="sign-toggle" data-target="m12" aria-label="Toggle positive or negative">+</button></div>
         <div class="hint">All scoring is manual; this app only keeps the ledger.</div>
       </div>
     </div>
@@ -221,9 +241,9 @@
   <div class="modal-box">
     <h3 id="editTitle">Edit round</h3>
     <div class="round-grid">
-      <div><label id="e01label"></label><input id="e01" type="number" step="1"></div>
-      <div><label id="e02label"></label><input id="e02" type="number" step="1"></div>
-      <div><label id="e12label"></label><input id="e12" type="number" step="1"></div>
+      <div><label id="e01label"></label><div class="score-entry"><input id="e01" type="number" inputmode="numeric" min="0" step="1"><button type="button" class="sign-toggle" data-target="e01" aria-label="Toggle positive or negative">+</button></div></div>
+      <div><label id="e02label"></label><div class="score-entry"><input id="e02" type="number" inputmode="numeric" min="0" step="1"><button type="button" class="sign-toggle" data-target="e02" aria-label="Toggle positive or negative">+</button></div></div>
+      <div><label id="e12label"></label><div class="score-entry"><input id="e12" type="number" inputmode="numeric" min="0" step="1"><button type="button" class="sign-toggle" data-target="e12" aria-label="Toggle positive or negative">+</button></div></div>
     </div>
     <div class="actions">
       <button id="saveEditBtn">Save changes</button>
@@ -241,10 +261,22 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]));
 const fmt = n => n > 0 ? `+${n}` : String(n);
 const cls = n => n > 0 ? "positive" : n < 0 ? "negative" : "zero";
-const num = v => {
-  const x = Number(v);
-  return Number.isFinite(x) ? Math.trunc(x) : 0;
+const signedNum = id => {
+  const input = $(id);
+  const x = Number(input.value);
+  const magnitude = Number.isFinite(x) ? Math.abs(Math.trunc(x)) : 0;
+  const button = document.querySelector(`.sign-toggle[data-target="${id}"]`);
+  return button && button.dataset.sign === "negative" ? -magnitude : magnitude;
 };
+function setSignedInput(id, value){
+  const input = $(id);
+  const button = document.querySelector(`.sign-toggle[data-target="${id}"]`);
+  input.value = Math.abs(Number(value) || 0);
+  const negative = Number(value) < 0;
+  button.dataset.sign = negative ? "negative" : "positive";
+  button.textContent = negative ? "−" : "+";
+  button.classList.toggle("negative", negative);
+}
 
 function load(){
   try{
@@ -337,16 +369,32 @@ function render(){
   }
 }
 
+document.querySelectorAll(".sign-toggle").forEach(button=>{
+  button.dataset.sign = "positive";
+  button.addEventListener("click",()=>{
+    const negative = button.dataset.sign !== "negative";
+    button.dataset.sign = negative ? "negative" : "positive";
+    button.textContent = negative ? "−" : "+";
+    button.classList.toggle("negative", negative);
+  });
+});
+
 [0,1,2].forEach(i=>$("p"+i).addEventListener("change",()=>{
   state.names=currentNames(); save(); render();
 }));
 $("addRoundBtn").addEventListener("click",()=>{
   state.names=currentNames();
-  state.rounds.push({a:num($("m01").value),b:num($("m02").value),c:num($("m12").value),ts:Date.now()});
+  state.rounds.push({a:signedNum("m01"),b:signedNum("m02"),c:signedNum("m12"),ts:Date.now()});
   save(); clearInputs(); render();
 });
 function clearInputs(){
-  ["m01","m02","m12"].forEach(id=>$(id).value="");
+  ["m01","m02","m12"].forEach(id=>{
+    $(id).value="";
+    const button=document.querySelector(`.sign-toggle[data-target="${id}"]`);
+    button.dataset.sign="positive";
+    button.textContent="+";
+    button.classList.remove("negative");
+  });
   $("m01").focus();
 }
 $("clearInputsBtn").addEventListener("click",clearInputs);
@@ -360,12 +408,12 @@ window.editRound = i => {
   $("e01label").textContent=`${n[0]} vs ${n[1]}`;
   $("e02label").textContent=`${n[0]} vs ${n[2]}`;
   $("e12label").textContent=`${n[1]} vs ${n[2]}`;
-  $("e01").value=r.a; $("e02").value=r.b; $("e12").value=r.c;
+  setSignedInput("e01",r.a); setSignedInput("e02",r.b); setSignedInput("e12",r.c);
   $("editModal").classList.add("show");
 };
 $("saveEditBtn").addEventListener("click",()=>{
   if(editingIndex===null) return;
-  state.rounds[editingIndex]={...state.rounds[editingIndex],a:num($("e01").value),b:num($("e02").value),c:num($("e12").value)};
+  state.rounds[editingIndex]={...state.rounds[editingIndex],a:signedNum("e01"),b:signedNum("e02"),c:signedNum("e12")};
   save(); $("editModal").classList.remove("show"); editingIndex=null; render();
 });
 $("cancelEditBtn").addEventListener("click",()=>{$("editModal").classList.remove("show");editingIndex=null;});
