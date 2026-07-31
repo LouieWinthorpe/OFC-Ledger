@@ -1,4 +1,4 @@
-const CACHE = "ofc-ledger-v4";
+const CACHE = "ofc-ledger-v5";
 const ASSETS = [
   "./",
   "./index.html",
