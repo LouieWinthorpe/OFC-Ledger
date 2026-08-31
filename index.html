@@ -425,7 +425,11 @@ document.querySelectorAll(".sign-toggle").forEach(button=>{
   });
 });
 document.querySelectorAll(".score-value").forEach(input=>{
+  input.addEventListener("focus",()=>{
+    if(Number(input.value) === 0) input.value = "";
+  });
   input.addEventListener("input",()=>updateScoreVisual(input.id));
+  input.addEventListener("blur",()=>updateScoreVisual(input.id));
   updateScoreVisual(input.id);
 });
 
